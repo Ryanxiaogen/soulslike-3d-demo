@@ -33,6 +33,9 @@ export class InputManager {
 
   _onMouseDown(e) {
     if (!this.pointerLocked) return;
+    // Button 1 (middle click, used for the heavy attack) triggers the
+    // browser's autoscroll cursor by default — swallow it.
+    if (e.button === 1) e.preventDefault();
     this.mouseDown.add(e.button);
     this._pendingMouseJustPressed.add(e.button);
   }

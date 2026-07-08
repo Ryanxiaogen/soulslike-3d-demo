@@ -21,6 +21,9 @@ import {
   STAMINA_REGEN_DELAY,
   STAMINA_REGEN_RATE,
   ROLL_STAMINA_COST,
+  JUMP_SPEED,
+  GRAVITY,
+  JUMP_STAMINA_COST,
   PARRY_WINDOW_DURATION,
   BLEED_METER_MAX,
   BLEED_DECAY_PER_SECOND,
@@ -70,6 +73,9 @@ export class Player {
     this.rollDirection = new THREE.Vector3(0, 0, -1);
     this.iFrameActive = false;
 
+    this.verticalVelocity = 0;
+    this.isAirborne = false;
+
     this.isGuarding = false;
     this.parryWindowTimer = 0;
     this.isParryWindowOpen = false;
@@ -101,6 +107,7 @@ export class Player {
     this._updateAttack(dt, input);
     this._updateGuard(dt, input);
     this._updateRoll(dt, input);
+    this._updateJump(dt, input);
     this._updateWeaponSwitch(input);
 
     if (this.isStaggered) {
@@ -116,10 +123,34 @@ export class Player {
     }
 
     const groundY = getGroundHeight(world.walkableMeshes, this.position.x, this.position.z, this.position.y);
-    this.position.y = groundY;
+    if (this.isAirborne) {
+      this.verticalVelocity -= GRAVITY * dt;
+      this.position.y += this.verticalVelocity * dt;
+      if (this.position.y <= groundY) {
+        this.position.y = groundY;
+        this.isAirborne = false;
+        this.verticalVelocity = 0;
+      }
+    } else {
+      this.position.y = groundY;
+    }
 
     this.view.syncTransform(this.position, this.rotationY);
     this.view.update(dt);
+  }
+
+  // Real vertical motion (gravity-integrated), not a cosmetic hop — separate
+  // from the dodge roll, which stays on Space per the original design.
+  _updateJump(dt, input) {
+    if (this.isAirborne) return;
+    if (!this._canStartAction()) return;
+    if (!input.wasJustPressed('ShiftLeft')) return;
+    if (this.stamina < JUMP_STAMINA_COST) return;
+
+    this.verticalVelocity = JUMP_SPEED;
+    this.isAirborne = true;
+    this._spendStamina(JUMP_STAMINA_COST);
+    this.view.playAction('jump');
   }
 
   _canStartAction() {
@@ -222,29 +253,36 @@ export class Player {
     }
   }
 
+  // Left click = light attack (fast, cheap, weak). Middle click = heavy
+  // attack (slow windup/recovery, costly, hits much harder) — see the
+  // `light`/`heavy` move data on each weapon in combat/weapons.js.
   _updateAttack(dt, input) {
     if (!this.attackState) {
-      if (
-        this._canStartAction() &&
-        input.wasMouseJustPressed(0) &&
-        this.stamina >= this.equippedWeapon.staminaCost
-      ) {
-        this.attackState = { phase: 'windup', timer: 0, hitTargets: new Set() };
-        this._spendStamina(this.equippedWeapon.staminaCost);
-        this.view.playAction('attack');
-      }
+      if (!this._canStartAction()) return;
+
+      const wantsHeavy = input.wasMouseJustPressed(1);
+      const wantsLight = input.wasMouseJustPressed(0);
+      if (!wantsHeavy && !wantsLight) return;
+
+      const variant = wantsHeavy ? 'heavy' : 'light';
+      const move = this.equippedWeapon[variant];
+      if (this.stamina < move.staminaCost) return;
+
+      this.attackState = { phase: 'windup', timer: 0, hitTargets: new Set(), variant, move };
+      this._spendStamina(move.staminaCost);
+      this.view.playAction(variant === 'heavy' ? 'attackHeavy' : 'attack');
       return;
     }
 
-    const w = this.equippedWeapon;
+    const move = this.attackState.move;
     this.attackState.timer += dt;
-    if (this.attackState.phase === 'windup' && this.attackState.timer >= w.windup) {
+    if (this.attackState.phase === 'windup' && this.attackState.timer >= move.windup) {
       this.attackState.phase = 'active';
       this.attackState.timer = 0;
-    } else if (this.attackState.phase === 'active' && this.attackState.timer >= w.active) {
+    } else if (this.attackState.phase === 'active' && this.attackState.timer >= move.active) {
       this.attackState.phase = 'recovery';
       this.attackState.timer = 0;
-    } else if (this.attackState.phase === 'recovery' && this.attackState.timer >= w.recovery) {
+    } else if (this.attackState.phase === 'recovery' && this.attackState.timer >= move.recovery) {
       this.attackState = null;
     }
   }
@@ -303,7 +341,7 @@ export class Player {
   }
 
   getAttackDamage() {
-    return this.equippedWeapon.damage * this.attackMultiplier;
+    return this.attackState.move.damage * this.attackMultiplier;
   }
 
   addSouls(amount) {
