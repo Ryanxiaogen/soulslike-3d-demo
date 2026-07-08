@@ -31,6 +31,7 @@ export function createHud(container) {
   const hazardLabel = container.querySelector('[data-field="hazard"]');
   const toastLabel = container.querySelector('[data-field="toast"]');
   const interactLabel = container.querySelector('[data-field="interact"]');
+  const hitFlashEl = document.getElementById('hit-flash');
   let toastTimer = null;
 
   return {
@@ -69,6 +70,14 @@ export function createHud(container) {
     setInteractPrompt(text) {
       interactLabel.textContent = text ?? '';
       interactLabel.classList.toggle('hud-interact--visible', !!text);
+    },
+    // Full-screen red pulse for "you just took damage" — guaranteed visible
+    // regardless of camera angle or where the struck model is on screen.
+    flashDamage() {
+      hitFlashEl.classList.add('hit-flash--active');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => hitFlashEl.classList.remove('hit-flash--active'));
+      });
     },
   };
 }

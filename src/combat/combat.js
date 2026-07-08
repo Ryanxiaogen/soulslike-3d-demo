@@ -52,7 +52,7 @@ function resolvePlayerAttack(player, enemies) {
       enemy.aiState = 'chase';
     }
 
-    if (!enemy.isDead() && enemy.bleedMeter.addBuildup(weapon.bleedBuildupPerHit)) {
+    if (!enemy.isDead() && enemy.bleedMeter.addBuildup(s.move.bleedBuildupPerHit)) {
       enemy.takeDamage(BLEED_BURST_DAMAGE, null);
     }
 

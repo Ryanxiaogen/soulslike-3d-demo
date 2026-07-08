@@ -122,7 +122,10 @@ export class Game {
 
     const combatResult = resolveCombat(this.player, this.enemyManager.aliveEnemies());
     if (combatResult.playerHitLanded) this.playerCamera.triggerShake(0.06);
-    if (combatResult.playerTookDamage) this.playerCamera.triggerShake(0.14);
+    if (combatResult.playerTookDamage) {
+      this.playerCamera.triggerShake(0.14);
+      this.hud.flashDamage();
+    }
 
     for (const pickup of this.weaponPickups) {
       pickup.update(fixedDt, this.player);

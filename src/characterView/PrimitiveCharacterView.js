@@ -5,7 +5,9 @@ const WALK_CYCLE_SPEED = 9;
 const LIMB_SWING_ANGLE = 0.7;
 const ACTION_DURATION = {
   attack: 0.35,
+  attackHeavy: 0.6,
   roll: 0.45,
+  jump: 0.3,
   hit: 0.25,
   death: 0.6,
   parrySuccess: 0.3,
@@ -89,6 +91,7 @@ export class PrimitiveCharacterView extends CharacterView {
       this._root.rotation.x = 0;
       this._root.scale.set(1, 1, 1);
       this.torso.position.x = 0;
+      this.rightArmPivot.rotation.z = 0;
       this._bodyMat.emissive.setRGB(0, 0, 0);
       this._accentMat.emissive.setRGB(0, 0, 0);
       this._action = null;
@@ -157,8 +160,24 @@ export class PrimitiveCharacterView extends CharacterView {
     const t = Math.min(this._action.timer / this._action.duration, 1);
 
     if (this._action.name === 'attack') {
-      const swing = Math.sin(t * Math.PI) * 1.8;
+      // Light: a quick, fairly straight overhead-to-forward slash.
+      const swing = Math.sin(t * Math.PI) * 2.1;
       this.rightArmPivot.rotation.x = -swing;
+      this.rightArmPivot.rotation.z = Math.sin(t * Math.PI) * 0.5;
+    } else if (this._action.name === 'attackHeavy') {
+      // Heavy: a bigger wind-up-then-slam diagonal cleave — slower and much
+      // wider than the light swing so the two moves read as distinct.
+      const swing = Math.sin(t * Math.PI) * 2.9;
+      this.rightArmPivot.rotation.x = -swing;
+      this.rightArmPivot.rotation.z = -0.9 + Math.sin(t * Math.PI) * 1.3;
+      this._root.rotation.y += Math.sin(t * Math.PI) * 0.12;
+    } else if (this._action.name === 'jump') {
+      // Brief crouch-and-extend on takeoff; the actual airtime is driven by
+      // real gravity in player.js, not by this cosmetic's duration.
+      const crouch = Math.sin(t * Math.PI) * 0.18;
+      this._root.scale.set(1, 1 - crouch, 1);
+      this.leftLegPivot.rotation.x = crouch * 1.5;
+      this.rightLegPivot.rotation.x = crouch * 1.5;
     } else if (this._action.name === 'roll') {
       // Full forward tumble plus a hop arc so it reads as an actual roll
       // rather than a squash-in-place.
@@ -180,9 +199,15 @@ export class PrimitiveCharacterView extends CharacterView {
     }
 
     if (t >= 1) {
+      if (this._action.name === 'attack' || this._action.name === 'attackHeavy') {
+        this.rightArmPivot.rotation.z = 0;
+      }
       if (this._action.name === 'roll') {
         this._root.scale.set(1, 1, 1);
         this._root.rotation.x = 0;
+      }
+      if (this._action.name === 'jump') {
+        this._root.scale.set(1, 1, 1);
       }
       if (this._action.name === 'hit') {
         this.torso.position.x = 0;

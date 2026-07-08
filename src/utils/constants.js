@@ -15,6 +15,12 @@ export const ROLL_IFRAME_END = 0.3;
 export const ROLL_SPEED = 9;
 export const ROLL_STAMINA_COST = 20;
 
+// Jump (Left Shift) — real vertical motion, not a roll cosmetic. Gravity is
+// tuned so a full hop clears roughly a step's height in well under a second.
+export const JUMP_SPEED = 6.5; // m/s, initial upward velocity
+export const GRAVITY = 18; // m/s^2
+export const JUMP_STAMINA_COST = 12;
+
 // Stamina
 export const PLAYER_MAX_STAMINA = 100;
 export const STAMINA_REGEN_DELAY = 1.0; // seconds after last spend before regen starts

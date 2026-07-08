@@ -201,12 +201,28 @@
       .hud-interact--visible {
         opacity: 1;
       }
+      #hit-flash {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        background: radial-gradient(ellipse at center, rgba(180, 10, 10, 0) 45%, rgba(180, 10, 10, 0.55) 100%);
+        opacity: 0;
+        transition: opacity 0.35s ease-out;
+      }
+      #hit-flash.hit-flash--active {
+        opacity: 1;
+        transition: none;
+      }
     </style>
   </head>
   <body>
     <div id="app">
       <canvas id="scene-canvas"></canvas>
       <div id="hud"></div>
+      <div id="hit-flash"></div>
       <div id="levelup-menu"></div>
       <div id="death-screen"></div>
       <div id="victory-screen"></div>
